@@ -117,6 +117,8 @@ struct SettingsItem: Codable, Equatable, Sendable, Identifiable {
     /// Laid out by the app only: the harness whose logo the row wears, and the act of the switch at its right (the 供应商 list: a switch, and the row opens its page).
     var agent: String? = nil
     var toggle: SettingsAct? = nil
+    /// Computed from the provider state by the native layout.
+    var toggleDisabled = false
 
     var id: String { rawID ?? "\(kind):\(title)" }
 
@@ -317,9 +319,14 @@ final class SettingsPageModel: ObservableObject, Identifiable, Hashable {
         let readRevision = revision
         let readID = UUID()
         loadID = readID
+        if page == nil { state = .loading }
         defer { if loadID == readID { loadID = nil } }
         do {
-            let (next, origin) = try await read(using: store)
+            let (next, origin) = try await ReadRecovery.read(while: {
+                loadID == readID && computerID == store.activeComputer?.id && connection == store.connectionRevision
+            }) {
+                try await read(using: store)
+            }
             guard !Task.isCancelled, loadID == readID, revision == readRevision,
                   computerID == store.activeComputer?.id, connection == store.connectionRevision else { return }
             source = origin

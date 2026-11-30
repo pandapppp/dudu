@@ -356,6 +356,7 @@ internal val english = mapOf(
     "事项没能加载" to "Could not load issues",
     "最近会话" to "Recent conversations",
     "转发给" to "Forward to",
+    "留言" to "Add a note",
     "已选 {0} 条" to "Selected: {0}",
     "已暂停的目标" to "Paused goal",
     "受阻的目标" to "Blocked goal",
@@ -376,7 +377,7 @@ internal val english = mapOf(
     "公网地址请使用 HTTPS" to "Use HTTPS for a public address",
     "请粘贴电脑生成的完整配对链接" to "Paste the complete pairing link generated on your computer",
     "无法连接内网地址" to "Cannot connect to the local address",
-    "内网和公网都无法连接" to "Cannot connect to the local or public address",
+    "连接失败" to "Connection failed",
     "连接已断开" to "Disconnected",
     "请求内容无效，请检查后重试。" to "Invalid request. Check it and try again.",
     "请求的会话或资源已不存在。" to "This session or resource no longer exists.",
@@ -664,7 +665,12 @@ internal val english = mapOf(
     "按住说话" to "Hold to speak",
     "松手取消" to "Release to cancel",
     "正在识别…" to "Recognizing…",
-    "松手发送，上移取消" to "Release to send, slide up to cancel"
+    "松手发送，上移取消" to "Release to send, slide up to cancel",
+    "共享任务" to "Shared tasks",
+    "暂无子智能体" to "No subagents",
+    "暂无共享任务" to "No shared tasks",
+    "负责人" to "Owner",
+    "未分配" to "Unassigned"
 )
 internal val englishSingular = mapOf<String, String>(
     "每 {0} 分钟" to "Every {0} minute",

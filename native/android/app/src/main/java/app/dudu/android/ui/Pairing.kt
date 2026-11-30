@@ -142,9 +142,9 @@ private fun GuideComputerRow(name: String, address: String, failed: Boolean, sel
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Glyph(DuduGlyphs.computer, size = 22)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(name, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (failed) ConnectionFailureRed else Color.Unspecified)
-            if (address.isNotEmpty()) Text(address, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+            if (address.isNotEmpty()) Text(address, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 color = if (failed) ConnectionFailureRed else muted)
         }
         Spacer(Modifier.width(4.dp))
@@ -179,7 +179,7 @@ private fun PairingButtons(busy: Boolean, showsRetry: Boolean, needsNewPairing: 
             colors = ButtonDefaults.buttonColors(containerColor = DuduStyle.blue, contentColor = Color.White,
                 disabledContainerColor = DuduStyle.blue, disabledContentColor = Color.White)) {
             if (busy) Box(Modifier.size(21.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.5.dp, color = Color.White)
+                DeliveryLoadingMark(modifier = Modifier.size(16.dp), color = Color.White)
             } else Glyph(if (showsRetry) DuduGlyphs.reconnect else DuduGlyphs.scan, size = 21, tint = Color.White)
             Spacer(Modifier.width(10.dp))
             Text(when {
@@ -249,7 +249,7 @@ fun AddComputerScreen(route: Route, state: UiState, model: DuduViewModel) {
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("connect"), shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = DuduStyle.blue, contentColor = Color.White)) {
                     if (busy) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                        DeliveryLoadingMark(modifier = Modifier.size(16.dp), color = Color.White)
                         Spacer(Modifier.width(9.dp))
                     }
                     Text(w("连接"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

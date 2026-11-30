@@ -155,7 +155,7 @@
 | 关闭电脑连接 | Close computer connections | 新增，待审 | ComputerListView.swift |
 | 关闭设置 | Close settings | 新增，待审 | SettingsView.swift |
 | 其他设置 | Other settings | 新增，待审 | SettingsView.swift、Navigation or embedded pages |
-| 内网和公网都无法连接 | Cannot connect to the local or public address | 新增，待审 | Models.swift |
+| 连接失败 | Connection failed | 用户指定 | ConnectionModels.swift |
 | 内网地址 | LAN address | 复用 shell.lan | ComputerConnectionView.swift |
 | 写入 | Write | 新增，待审 | Transcript.swift |
 | 分 | m  | 复用 pet.duration.minute | TaskSheets.swift |
@@ -786,6 +786,7 @@ String Catalog 只增加已批准的中文，不新增未经审阅的英文译�
 |---|---|---|---|
 | 转发 | Forward | 中文随设计通过（取代“分享到会话”和“分享到事项”）；英文新增，待审 | CollectorView.swift：长按菜单、选择栏、记录栏；ForwardPickerSheet.swift：标题、确认卡的按钮 |
 | 转发给 | Forward to | 中文随设计通过；英文新增，待审 | ForwardPickerSheet.swift：确认卡上的小标签 |
+| 留言 | Add a note | 中文已随三端转发留言设计确认 | iOS、Android 和电脑端转发确认卡的输入框 |
 | 最近会话 | Recent conversations | 中文随设计通过；英文新增，待审 | ForwardPickerSheet.swift：列表上的小标签 |
 | 已转发到 {0} | Forwarded to {0} | 中文随设计通过（取代“已分享到 {0} 的会话”）；英文新增，待审 | Board.swift：转发成功的提示 |
 | 已转发到  | Forwarded to  | 中文随设计通过（取代“已分享到 ”；末尾有一个空格，后面接事项编号）；英文新增，待审 | CollectorView.swift：记录页里挂了事项的那一行 |

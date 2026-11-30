@@ -327,6 +327,7 @@ struct ChatView: View {
         guard let target = draftTarget else { return nil }
         return ConversationAccess(
             target: target, connected: store.canReadConversation,
+            isCurrent: { target.computerID == store.activeComputer?.id && target.sessionID == store.selectedSession?.id },
             request: { method, parameters in
                 try await store.conversationRequest(method, parameters: parameters, target: target)
             },
@@ -436,7 +437,8 @@ struct ChatView: View {
         return ZStack(alignment: .bottom) {
             ConversationHistoryView(
                 items: items, target: target,
-                topInset: historyTopInset + 7, bottomInset: 11,
+                // Leave room at the end while rows can still scroll behind the composer's blur.
+                topInset: historyTopInset + 7, bottomInset: chromeHeight + 11,
                 canLoadAttachments: canLoadAttachments, keyboardVisible: keyboardVisible,
                 isCovered: historyIsCovered, isPreparingForPresentation: presentationRequest != nil,
                 followsLatest: $followsLatestMessage,
@@ -456,11 +458,6 @@ struct ChatView: View {
                 if isPageTransitioning { transaction.animation = nil }
             }
             .id(target)
-            // List draws into its safe-area insets. Clip its bottom while leaving room for the native top edge.
-            .mask {
-                Rectangle().ignoresSafeArea(.container, edges: .top)
-            }
-            .padding(.bottom, chromeHeight)
         }
         .modifier(DuduScrollEdgeBar(edge: .bottom, underlapsBar: true, showsEffect: false) {
             if store.selectedSession?.subagent == nil {
@@ -581,8 +578,7 @@ struct ChatView: View {
         case let .controls(isLoading, failure):
             VStack(alignment: .leading, spacing: 14) {
                 if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
+                    DuduLoadingRing(size: 16)
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .accessibilityLabel(L10n.text("加载更早"))
                         .accessibilityIdentifier("chat.history.loading")
@@ -658,7 +654,7 @@ struct ChatView: View {
                     .foregroundStyle(DuduStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if isResponding { ProgressView().tint(DuduStyle.muted) }
+                if isResponding { DuduLoadingRing() }
             }
 
             if let detail = approval.detail, !detail.isEmpty {
@@ -1365,7 +1361,7 @@ struct ChatView: View {
             } label: {
                 Group {
                     if store.isStoppingSession || store.isSending {
-                        ProgressView().tint(DuduStyle.ink)
+                        DuduLoadingRing(color: DuduStyle.ink)
                     } else {
                         RoundedRectangle(cornerRadius: 3).fill(DuduStyle.ink).frame(width: 14, height: 14)
                     }
@@ -1383,7 +1379,7 @@ struct ChatView: View {
             Button(action: send) {
                 Group {
                     if store.isSending {
-                        ProgressView().tint(DuduStyle.ink)
+                        DuduLoadingRing(color: DuduStyle.ink)
                             .accessibilityIdentifier("composer.sending")
                     } else {
                         DuduIcon(.send, size: 20)
@@ -1393,7 +1389,7 @@ struct ChatView: View {
                 .frame(width: 34, height: 34)
                 .background(DuduStyle.composerAction, in: Circle())
                 .overlay {
-                    if isGoalWorking { ProgressView().tint(DuduStyle.ink) }
+                    if isGoalWorking { DuduLoadingRing(color: DuduStyle.ink) }
                 }
                 .frame(width: DuduLayout.composerHeight, height: DuduLayout.composerHeight)
                 .contentShape(Rectangle())

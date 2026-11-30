@@ -1,3 +1,8 @@
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,9 +17,10 @@ android {
         applicationId = "app.dudu.android"
         minSdk = 26
         targetSdk = 36
-        // The release workflow (.github/workflows/release.yml) numbers each build itself, so that a newer APK installs over an older one.
-        versionCode = System.getenv("DUDU_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "0.3.0"
+        // Match iOS's YYDDDHHmm build number in Shanghai time for local and release builds.
+        versionCode = ZonedDateTime.now(ZoneId.of("Asia/Shanghai"))
+            .format(DateTimeFormatter.ofPattern("uuDDDHHmm", Locale.ROOT)).toInt()
+        versionName = "0.3.1"
         testInstrumentationRunner = "app.dudu.android.DuduTestRunner"
     }
     signingConfigs {
@@ -36,6 +42,8 @@ android {
     }
     buildFeatures { compose = true }
     bundle { language { enableSplit = false } }
+    // Release CI exercises the same signed APK that it uploads.
+    testBuildType = providers.gradleProperty("duduTestBuildType").getOrElse("debug")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
