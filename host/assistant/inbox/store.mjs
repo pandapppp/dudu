@@ -25,8 +25,9 @@
 //   prune()                                30 days after judgement the text of a row that has no issue is cleared; a year after, the row goes
 //   browse({ tab, connector, since, limit, cursor })   the collector widget's list: tab todo | done, newest first -> { items, nextCursor, facets }
 //   done(id) / remove(id)                  the owner's own marks, for a row that has no issue: dealt with by themselves (listed under "done"), or wrong
-//                                          (gone from every list; the row stays, so that the same message is not collected again). restore(id) takes either
-//                                          mark off: a deleted row is back where it was, a handled one is waiting again
+//                                          (gone from every list; the row stays, so that the same message is not collected again). restore(id) takes any
+//                                          mark off: a deleted row is back where it was, a handled one is waiting again, and a row shared or made into
+//                                          an issue by mistake is unlinked and waiting again too (the issue's own note of it is untouched)
 //   link(id, { issueId, verdict })         the owner made an issue of the row (verdict 'issue') or shared it to one (verdict 'note')
 //   lastMe(connector)                      who the owner is on that source, as the latest collection that said so named them: { name, id } | null
 //   startRun / finishRun / lastRun / lastFinished / lastGood / lastStarted   collect_runs: one row per collection of a connector
@@ -35,6 +36,7 @@
 // (more than 1,000 waited for one connector: the oldest are given up). Text is not taken as an instruction anywhere in here.
 // The owner's marks sit beside that and change none of it: `done_at` (they dealt with it themselves, no issue made),
 // `deleted_at` (it was wrong) and `by_owner` (the owner, not 嘟嘟, decided the issue).
+import { createHash } from 'node:crypto';
 import { matchQuery, segment } from '../segment.mjs';
 import { addMessages, mergeMessages, newestSaid, titleFromText } from './records.mjs';
 
@@ -233,8 +235,12 @@ export function createInbox(db, { now = Date.now } = {}) {
     let missed = 0;
     const at = now();
     const signal = (value) => (value === true ? 1 : value === false ? 0 : null);
+    const exists = (sourceId) => sql('SELECT 1 FROM inbox_records WHERE connector = ? AND source_id = ? LIMIT 1').get(connector, sourceId);
     transaction(() => {
-      for (const record of records) {
+      for (const incoming of records) {
+        // Older versions replaced some source IDs with a hash. Keep those rows' identity when their original ID is collected again.
+        const legacy = `ref-${createHash('sha256').update(incoming.sourceId).digest('hex').slice(0, 16)}`;
+        const record = !exists(incoming.sourceId) && exists(legacy) ? { ...incoming, sourceId: legacy } : incoming;
         if (record.update) {
           changes.push(record);
           continue;
@@ -507,11 +513,15 @@ export function createInbox(db, { now = Date.now } = {}) {
   /** The row was wrong. It leaves every list but stays in the table, so that the same message is not collected into a new row. */
   const remove = (id) => sql('UPDATE inbox_records SET deleted_at = ? WHERE id = ? AND issue_id IS NULL AND deleted_at IS NULL').run(now(), id).changes === 1;
   /**
-   * Takes the owner's mark off. A deleted row is back where it was (its other mark was kept); a handled row, with no issue, is waiting again.
+   * Takes the owner's mark off. A deleted row is back where it was (its other mark was kept); a handled row, with no issue, is waiting again; a
+   * row shared or made into an issue by mistake (owner, 2026-12-03) is unlinked and waiting again too, its judgement cleared — the issue it was
+   * shared to keeps its own note of it (`issues.log`): restore only touches this row, not what another issue already has.
    */
   const restore = (id) => transaction(() => {
     if (sql('UPDATE inbox_records SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL').run(id).changes === 1) return true;
-    return sql('UPDATE inbox_records SET done_at = NULL WHERE id = ? AND issue_id IS NULL AND done_at IS NOT NULL').run(id).changes === 1;
+    if (sql('UPDATE inbox_records SET done_at = NULL WHERE id = ? AND issue_id IS NULL AND done_at IS NOT NULL').run(id).changes === 1) return true;
+    return sql("UPDATE inbox_records SET state = 'new', verdict = NULL, issue_id = NULL, reason = '', judged_at = NULL, done_at = NULL, by_owner = 0 WHERE id = ? AND issue_id IS NOT NULL")
+      .run(id).changes === 1;
   });
 
   /** The owner made an issue of the row (verdict 'issue') or shared it to one (verdict 'note'): it is handled (and so read), and it is theirs. */
