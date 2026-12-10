@@ -14,7 +14,11 @@ export function mirrorNativeSlot(ctx, h, source, target, render = (Component, pr
       }
       for (const entry of entries) {
         if (registered.has(entry)) continue;
-        const { component, options, children: childSlots, ...shares } = entry;
+        const { component, options, ...shares } = entry;
+        // The children table a DSH 0.2.3 entry carries is on its options (`entry.options.children`); older hosts put it on
+        // the entry itself. Reading only the latter mirrors no children at all, so a wrapper's renderSlot passes the host
+        // name straight through and the host rejects it (`SlotOwnershipError: slot '...' is not declared by this entry's children`).
+        const childSlots = options?.children ?? entry.children;
         const children = Object.entries(childSlots ?? {});
         const prefix = `${target}.${serial++}`;
         const names = new Map(children.map(([name]) => [name, `${prefix}.${name}`]));

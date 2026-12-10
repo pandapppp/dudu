@@ -67,7 +67,7 @@ export function installSessionHistoryCache(sessions, { limit = 12, workspaces } 
     if (binding !== entry.reference.binding) return undefined;
     const snapshot = binding.session.getSnapshot();
     if (snapshot.openState !== 'open' || snapshot.removed) return undefined;
-    return sessions.retain(id, { source: 'duduIssuePreview' });
+    return sessions.retain(id, { source: 'duduIssuePreview', facets: { conversation: true } });
   };
   return dispose;
 }

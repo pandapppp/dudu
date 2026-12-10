@@ -258,6 +258,34 @@ export function createDshSessions(ctx, { hidden = () => false, nativeDefaults, c
     },
 
     async models() {
+      // A DSH whose sessionController has no modelCatalog (0.2.3-alpha) still has the plain routes on ctx.llm:
+      // the same catalog is built from them, as dispatch/dsh-llm.mjs duduCatalog() does for its own calls.
+      const llm = optional('llm');
+      if (typeof llm?.listProviders === 'function' && typeof llm?.listModels === 'function' && typeof llm?.resolveModelInfo === 'function') {
+        const groups = [];
+        for (const provider of llm.listProviders().filter((candidate) => !isHarness(candidate.id))) {
+          try {
+            const models = await llm.listModels(provider.id);
+            const entries = await Promise.all(models.map(async (model) => {
+              const resolved = await llm.resolveModelInfo(provider.id, model.id);
+              return {
+                id: model.id, name: model.name,
+                ...(model.description === undefined ? {} : { description: model.description }),
+                ...(resolved?.reasoning === undefined ? {} : {
+                  reasoning: {
+                    efforts: resolved.reasoning.efforts.map((effort) => ({ id: effort.id, name: effort.name, ...(effort.description === undefined ? {} : { description: effort.description }) })),
+                    ...(resolved.reasoning.defaultEffort === undefined ? {} : { defaultEffort: resolved.reasoning.defaultEffort }),
+                  },
+                }),
+                ...(model.badge === undefined ? {} : { badge: model.badge }),
+              };
+            }));
+            if (entries.length) groups.push({ id: provider.id, name: provider.name, models: entries });
+          } catch { /* a route that cannot say is left out, as DSH's own catalog leaves it */ }
+        }
+        const selection = optional('agentDefaultModel')?.currentSelection?.();
+        return { ...(selection ? { default: { ...selection } } : {}), routableProviders: groups.map((group) => group.id), groups, failures: [] };
+      }
       const catalog = await service('sessionController').modelCatalog();
       return catalog;
     },

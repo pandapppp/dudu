@@ -1256,7 +1256,10 @@ window.__ModuleLoader__.load({
             const retain = async () => {
               signal?.throwIfAborted();
               onStage?.('history');
-              const reference = ctx.sessions.retain(sessionId, { source: 'duduIssuePreview' });
+              // DSH 0.2.3 loads a conversation's chat data only while the retain holds the `conversation` facet
+              // (ui-chat's chatSource reads `retainedFacets.conversation > 0`). A retain without facets renders an
+              // empty transcript until the host's own view takes the session.
+              const reference = ctx.sessions.retain(sessionId, { source: 'duduIssuePreview', facets: { conversation: true } });
               try {
                 await withAbort(reference.ready, signal);
                 historyCache?.remember(issue, { sessionId });
@@ -1390,7 +1393,9 @@ window.__ModuleLoader__.load({
             await openSession(target, options);
           },
         };
-        const petInShell = Boolean(ui?.AssistantOverlay && ctx.slots.spec?.('shell.overlay'));
+        // The 嘟嘟 pet entry in DSH's shell overlay was removed at the owner's request (2026-12-10), so the overlay
+        // registration below never runs. The Pet inside the 嘟嘟 page itself is untouched.
+        const petInShell = false;
         const permissionSlot = 'dudu.pet.permission';
         const permissionChild = { [permissionSlot]: { kind: 'single', scope: 'session' } };
         const renderPermission = (props) => (reference, owner) => h(props.SessionProvider, { session: reference }, props.renderSlot(permissionSlot, owner));
@@ -1471,6 +1476,8 @@ window.__ModuleLoader__.load({
           ctx.layout.selectPanel(PANEL_ID);
           return () => { for (const stop of widgets) stop(); localWidgets?.close(); conversation(); dispose(); };
         });
+        // `sidebar.panellist` feeds both the sidebar's icon and its navigation entry (ui-sidebar's syncPanels reads
+        // entriesOfSlot for { id, order, label }). It is kept: only the shell.overlay pet entry was removed.
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL_ID, order: 20, label: () => ui?.T.brand ?? '嘟嘟',
         }, (props) => h(DuduGlyph, { ...props, home: true })));

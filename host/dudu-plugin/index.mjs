@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -718,6 +719,26 @@ function optionalService(ctx, name) {
 }
 
 /**
+ * The `dist` of DSH's own web frontend, for the pages the phone opens in its web view.
+ * The npm `dsh web` installs DSH globally, where the frontend package sits next to DSH's own package.json rather than
+ * beside this plugin, so it is resolved from that module root. Undefined leaves dsh-mobile-frontend's own lookup in charge
+ * (Desktop's app.asar path), which is the right answer where it applies.
+ */
+function resolveDshFrontendDist() {
+  const roots = [process.env.DSH_INSTALL_DIR, dirname(fileURLToPath(import.meta.url))];
+  for (const root of roots) {
+    if (typeof root !== 'string' || !root) continue;
+    for (const from of [join(root, 'package.json'), join(root, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')]) {
+      try {
+        const dist = dirname(createRequire(from).resolve('@deepseek-ai/dsh-web-frontend/package.json'));
+        if (existsSync(join(dist, 'dist'))) return join(dist, 'dist');
+      } catch { /* Not this root; the next candidate is tried. */ }
+    }
+  }
+  return undefined;
+}
+
+/**
  * What mounts one MCP server in DSH, so that its tools are in every session of the owner: DSH's own MCP client, the plugin every DSH has, mounted under this plugin for as long as
  * the server is connected (connectors/publish.mjs). Null when this DSH has none, and then the connectors work for the collections only.
  */
@@ -1097,7 +1118,10 @@ async function startPhoneControl(ctx, config, dshHome, folder, assignment) {
   const disposers = [];
   try {
     const rpc = createTypertRpcAdapter({ gateway: ctx.typertGateway, peer, diagnostics });
-    const dshFrontend = createDshMobileFrontend({ clientModules: ctx.clientModules });
+    // DSH Desktop carries its frontend inside app.asar, which dsh-mobile-frontend finds through process.resourcesPath.
+    // The npm `dsh web` has no resourcesPath, and the plugin's own node_modules does not hold DSH's frontend package,
+    // so the frontend is resolved from the running DSH's own module root instead.
+    const dshFrontend = createDshMobileFrontend({ clientModules: ctx.clientModules, frontendDist: resolveDshFrontendDist() });
     // 嘟嘟's own pages (its settings, in the web view) are served by the plugin itself; every other page is DSH's.
     const duduPages = createDuduPages({ assets: (name) => readFile(new URL(`./dist/phone/${name}`, import.meta.url)), call: runRoute });
     const frontend = {

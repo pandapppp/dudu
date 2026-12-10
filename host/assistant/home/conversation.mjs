@@ -341,6 +341,17 @@ export function createConversation({ ctx, assistant, issues, assignment, dashboa
       if (!defaults.model) assistant.settings.set({ conversation: pinned });
       record = { ...record, defaults: pinned };
       save();
+      // DSH lists a Session only while a Workspace accounts for it, and the interface opens the conversation through that list.
+      // The assistant's Session is created through ctx.agents (not sessionController.create, which attaches), so account for it here:
+      // a folder registered after the conversation was made, or a lost attachment, would otherwise leave the panel unable to open it.
+      try {
+        const registry = ctx.workspaceRegistry;
+        if (registry && assistant.folder) {
+          const workspace = registry.list().find((candidate) => candidate.path === assistant.folder)
+            ?? await registry.create(assistant.folder);
+          if (!workspace.sessionIds.includes(record.sessionId)) await workspace.attachSession(record.sessionId);
+        }
+      } catch (error) { console.warn(`[dudu] The assistant conversation could not be attached to its workspace: ${error.message}`); }
       if (assistant.memory.pending?.()) idle.touch();
       lastError = null;
       return state();
